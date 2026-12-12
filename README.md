@@ -4,10 +4,8 @@ Write one hook for Claude Code, Codex, Cursor, Grok and Gemini CLI. hookreply re
 
 ## Install
 
-Use the [preview from #2](https://github.com/words-with-agents/hookreply/pull/2) while npm lists the 0.0.0 placeholder.
-
 ```sh
-pnpm add https://pkg.pr.new/hookreply@cd694d5
+npm install hookreply
 ```
 
 Requires Node.js 22.12 or later. No runtime dependencies. Minor releases can break the API before 1.0.

@@ -14,13 +14,13 @@ Requires Node.js 22.12 or later. No runtime dependencies. Minor releases can bre
 
 ## Use
 
-Save this as `hook.mjs` to remind the agent to check types after editing a TypeScript file.
+Save this as `hook.mjs` in your project root to remind the agent to check types after editing a `.ts` or `.tsx` file.
 
 ```js
 import { runHook } from "hookreply";
 
 const reply = await runHook(process.stdin, ({ event, files }) => {
-  if (event === "post-edit" && files.some((file) => file.endsWith(".ts"))) {
+  if (event === "post-edit" && files.some((file) => file.endsWith(".ts") || file.endsWith(".tsx"))) {
     return { context: "Run pnpm typecheck before you finish." };
   }
 });
@@ -40,7 +40,7 @@ echo '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_pa
 {"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"Run pnpm typecheck before you finish."}}
 ```
 
-To register the hook, merge the JSON from `printHookConfig("claude", "node hook.mjs")` into `.claude/settings.json`. For other agents, look up the file in `hookConfigPaths[host]`.
+To register the hook, merge the JSON from `printHookConfig("claude", 'node "$CLAUDE_PROJECT_DIR/hook.mjs"')` into `.claude/settings.json`. The command uses the project root even when the working directory is a subdirectory. For other agents, look up the file in `hookConfigPaths[host]`.
 
 ## Events and replies
 

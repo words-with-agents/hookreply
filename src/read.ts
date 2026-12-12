@@ -24,17 +24,7 @@ export function parseHookEvent(text: string, options: ReadHookEventOptions = {})
   }
   if (!isRecord(payload)) throw new Error("A hook event must be a JSON object.");
   const host = options.host ?? detectHost(payload);
-  const parts = parsers[host](payload);
-  return {
-    host,
-    event: parts.event,
-    name: parts.name,
-    sessionId: parts.sessionId,
-    cwd: parts.cwd,
-    files: parts.files ?? [],
-    stopHookActive: parts.stopHookActive ?? false,
-    raw: payload,
-  };
+  return { host, ...parsers[host](payload), raw: payload };
 }
 
 async function collect(stream: AsyncIterable<string | Uint8Array>): Promise<string> {
@@ -87,14 +77,7 @@ export function detectHost(payload: Record<string, unknown>): HookHost {
   return "claude";
 }
 
-interface Parts {
-  event: HookEventKind;
-  name: string;
-  sessionId: string;
-  cwd?: string;
-  files?: string[];
-  stopHookActive?: boolean;
-}
+type Parts = Omit<HookEvent, "host" | "raw">;
 
 const claudeEditTools = new Set(["Write", "Edit", "MultiEdit"]);
 // Grok maps Claude's Edit, Write and MultiEdit to `search_replace`; the others are its other file tools.

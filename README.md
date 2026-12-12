@@ -53,6 +53,8 @@ const event = await readHookEvent(process.stdin); // { host, event, name, sessio
 const reply = renderHookReply(event.host, event, { context: "1 problem" }); // { stdout, exitCode }
 ```
 
+For JSON text already in memory, use `parseHookEvent(text, options)` to get the same event synchronously. Both readers throw on malformed input.
+
 `event.event` is `session-start`, `post-edit`, `stop` or `other`. `files` are named as the host named them, so resolve relative ones against `cwd`. `readHookEvent` detects the host from the payload; pass `{ host }` to skip that.
 
 ### Replies

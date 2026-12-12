@@ -6,7 +6,7 @@ export type {
   HookReply,
   HookReplyOptions,
 } from "./types.ts";
-export { detectHost, readHookEvent, type ReadHookEventOptions } from "./read.ts";
+export { detectHost, parseHookEvent, readHookEvent, type ReadHookEventOptions } from "./read.ts";
 export { failOpen, renderHookReply } from "./reply.ts";
 export { hookConfigPaths, printHookConfig, type HookConfigOptions } from "./config.ts";
 export { runHook } from "./run.ts";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { printHookConfig, readHookEvent, renderHookReply, runHook, type HookEvent } from "../src/index.ts";
+import { parseHookEvent, printHookConfig, readHookEvent, renderHookReply, runHook, type HookEvent } from "../src/index.ts";
 
 const read = (payload: unknown) => readHookEvent(JSON.stringify(payload));
 
@@ -267,6 +267,7 @@ describe("readHookEvent", () => {
     const event = await read(payload);
     expect(event).toMatchObject({ files: [], stopHookActive: false, ...expected });
     expect(event.raw).toEqual(payload);
+    expect(parseHookEvent(JSON.stringify(payload))).toEqual(event);
   });
 
   test("a Claude Code Stop names the cwd and session", async () => {

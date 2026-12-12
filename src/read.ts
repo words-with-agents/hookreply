@@ -14,6 +14,7 @@ export async function readHookEvent(
   return parseHookEvent(text, options);
 }
 
+/** Parses a complete hook event synchronously when the caller already has the JSON text. */
 export function parseHookEvent(text: string, options: ReadHookEventOptions = {}): HookEvent {
   let payload: unknown;
   try {

@@ -9,15 +9,15 @@ Requires Node.js 22.12+ with no runtime dependencies. Pre-1.0 minor releases can
 
 ## Test a hook
 
-Start an npm project with `{}` in `package.json`.
+Start with `{}` in `package.json`.
 
-1. Install `hookreply`.
+1. Install.
 
 ```sh
 npm install hookreply
 ```
 
-2. Save this event handler as `hook.mjs` in the project root.
+2. Save this event handler as project-root `hook.mjs`.
 
 ```js
 import { runHook } from "hookreply";
@@ -33,7 +33,7 @@ if (reply.stderr) process.stderr.write(reply.stderr);
 process.exitCode = reply.exitCode;
 ```
 
-3. Pipe a synthetic edit suggesting only a typecheck.
+3. Simulate a Claude edit.
 
 ```sh
 echo '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"app.ts"}}' | node hook.mjs
@@ -62,29 +62,29 @@ process.stdout.write(printHookConfig("claude", 'node "$CLAUDE_PROJECT_DIR/hook.m
 JS
 ```
 
-The shell expands `$CLAUDE_PROJECT_DIR` from subdirectories. `hookreply` reads no environment variables.
+Claude must set `$CLAUDE_PROJECT_DIR` for subdirectories. POSIX shells expand it. `hookreply` reads no environment variables.
 
-`timeout` defaults to `60`s (`60000`ms Gemini). Only Codex uses nonempty `commandWindows`. Claude and Grok register `SessionStart`, `Stop` and `PostToolUse` (`Write|Edit|MultiEdit`). Grok also parses `search_replace`, `write_file` and `edit_file`.
+Pass `{ timeout, commandWindows }` third (`timeout` in seconds, default `60`, Gemini emits `60000` ms). Only Codex uses nonempty `commandWindows`. Claude/Grok register `SessionStart`, `Stop`, `PostToolUse` (`Write|Edit|MultiEdit`). For `hook_event_name: "PostToolUse"`, `hookreply` also parses Grok `toolName` `search_replace`, `write_file`, `edit_file` with `toolInput` paths.
 
 ## Events and replies
 
 `event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative `files` against `cwd` when supplied. Skip detection with `{ host }` as `runHook`'s third argument.
 
-Return `{ context }` where supported, or `{ block: { reason } }` on `stop` to continue. When `stopHookActive` marks a prior block, `runHook` sends `context` or `reason` as context.
+Return `{ context }` where supported, or `{ block: { reason } }` on `stop` to continue. On `stop` with `stopHookActive`, `runHook` drops `block` (no loop) and uses `context` or `reason`.
 
 | Host | Context | Stop block (`reason`) |
 | --- | --- | --- |
 | `claude`, `codex`, `grok` | `hookSpecificOutput.additionalContext`, or non-continuing `systemMessage` on stop | `decision: "block"` |
 | `gemini` | Same | `decision: "deny"` |
-| `cursor` | `additional_context` on `session-start` only (empty on `post-edit` and repeats) | `followup_message` |
+| `cursor` | `additional_context` on `session-start` only (empty on `post-edit`, `stop`) | `followup_message` |
 
 ## Errors and lower-level functions
 
-`runHook` always exits `0`, writing parse or handler errors to `stderr` with empty `stdout`. Use `failOpen(message)` for your errors.
+`runHook` returns `exitCode: 0`. Parse or handler errors populate `stderr` and leave `stdout` empty. Use `failOpen(message)` for your errors.
 
-`parseHookEvent(text)` throws and `await readHookEvent(stream)` rejects on malformed or non-object JSON. `renderHookReply(event.host, event, options)` formats replies and skips `stopHookActive`.
+`parseHookEvent(text)` throws and `await readHookEvent(stream)` rejects on malformed or non-object JSON. `renderHookReply(event.host, event, options)` formats replies without checking `stopHookActive`.
 
-The [tests](./test/hookreply.test.ts) use captured Claude and Codex events, and Cursor, Grok and Gemini doc fixtures.
+The [tests](./test/hookreply.test.ts) use captured Claude/Codex events and Cursor/Grok/Gemini doc fixtures.
 
 ## License
 

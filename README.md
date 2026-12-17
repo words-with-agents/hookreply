@@ -1,18 +1,23 @@
 # hookreply
 
-Write one hook for Claude Code, Codex, Cursor, Grok and Gemini CLI. hookreply reads each agent's JSON from stdin and formats your reply for that agent.
+Write one hook for Claude Code, Codex, Cursor, Grok and Gemini CLI.
 
-## Install
+- A hook reads host JSON on stdin and replies.
+- Your host registers and runs it.
+
+Requires Node.js 22.12+ with no runtime dependencies. Pre-1.0 minor releases can break the API.
+
+## Test a hook
+
+Start with `{}` in `package.json`.
+
+1. Install.
 
 ```sh
 npm install hookreply
 ```
 
-Requires Node.js 22.12 or later. No runtime dependencies. Minor releases can break the API before 1.0.
-
-## Use
-
-Save this as `hook.mjs` in your project root to remind the agent to check types after editing a `.ts` or `.tsx` file.
+2. Save this event handler as project-root `hook.mjs`.
 
 ```js
 import { runHook } from "hookreply";
@@ -28,35 +33,58 @@ if (reply.stderr) process.stderr.write(reply.stderr);
 process.exitCode = reply.exitCode;
 ```
 
-Try it with a Claude Code edit.
+3. Simulate a Claude edit.
 
 ```sh
 echo '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"app.ts"}}' | node hook.mjs
 ```
 
-```json
+4. Check the reply.
+
+```json [Output]
 {"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"Run pnpm typecheck before you finish."}}
 ```
 
-To register the hook, merge the JSON from `printHookConfig("claude", 'node "$CLAUDE_PROJECT_DIR/hook.mjs"')` into `.claude/settings.json`. The command uses the project root even when the working directory is a subdirectory. For other agents, look up the file in `hookConfigPaths[host]`.
+Next: [Register](#register-the-hook) for settings, or [Events](#events-and-replies) for formats.
+
+```text
+Run only the local hook.mjs example in https://github.com/words-with-agents/hookreply#readme with the synthetic edit payload and show its JSON output without editing settings.
+```
+
+## Register the hook
+
+`printHookConfig` only returns text to merge into `.claude/settings.json` or `hookConfigPaths[host]`.
+
+```sh
+node --input-type=module <<'JS'
+import { printHookConfig } from "hookreply";
+process.stdout.write(printHookConfig("claude", 'node "$CLAUDE_PROJECT_DIR/hook.mjs"'));
+JS
+```
+
+Claude must set `$CLAUDE_PROJECT_DIR` for subdirectories. POSIX shells expand it. `hookreply` reads no environment variables.
+
+Pass `{ timeout, commandWindows }` third (`timeout` in seconds, default `60`, Gemini emits `60000` ms). Only Codex uses nonempty `commandWindows`. Claude/Grok register `SessionStart`, `Stop`, `PostToolUse` (`Write|Edit|MultiEdit`). For `hook_event_name: "PostToolUse"`, `hookreply` also parses Grok `toolName` `search_replace`, `write_file`, `edit_file` with `toolInput` paths.
 
 ## Events and replies
 
-`event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative paths in `files` against `cwd`. Pass `{ host }` as the third argument to `runHook` to skip host detection.
+`event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative `files` against `cwd` when supplied. Skip detection with `{ host }` as `runHook`'s third argument.
 
-Return `{ context }` to share a note. On `stop`, return `{ block: { reason } }` to ask the agent to keep working. If `stopHookActive` is already set, `runHook` drops the second block to prevent a loop.
+Return `{ context }` where supported, or `{ block: { reason } }` on `stop` to continue. On `stop` with `stopHookActive`, `runHook` drops `block` (no loop) and uses `context` or `reason`.
 
-| Host | Context | Block on stop |
+| Host | Context | Stop block (`reason`) |
 | --- | --- | --- |
-| Claude Code (`claude`), Codex (`codex`), Grok (`grok`) | `hookSpecificOutput.additionalContext`, or `systemMessage` on stop | `decision: "block"` |
-| Gemini CLI (`gemini`) | `hookSpecificOutput.additionalContext`, or `systemMessage` on stop | `decision: "deny"` |
-| Cursor (`cursor`) | `additional_context` on session start only | `followup_message` |
+| `claude`, `codex`, `grok` | `hookSpecificOutput.additionalContext`, or non-continuing `systemMessage` on stop | `decision: "block"` |
+| `gemini` | Same | `decision: "deny"` |
+| `cursor` | `additional_context` on `session-start` only (empty on `post-edit`, `stop`) | `followup_message` |
 
-`runHook` always returns exit code 0. If parsing or your handler throws, it leaves stdout empty and reports the error on stderr. Use `failOpen(message)` for your own errors.
+## Errors and lower-level functions
 
-For lower-level control, use `await readHookEvent(stream)` or `parseHookEvent(text)` for JSON already in memory. Both throw on malformed input. Call `renderHookReply(event.host, event, options)` to format the reply.
+`runHook` returns `exitCode: 0`. Parse or handler errors populate `stderr` and leave `stdout` empty. Use `failOpen(message)` for your errors.
 
-The [tests](./test/hookreply.test.ts) use events captured from Claude Code and Codex. Fixtures for Cursor, Grok and Gemini CLI come from their documentation.
+`parseHookEvent(text)` throws and `await readHookEvent(stream)` rejects on malformed or non-object JSON. `renderHookReply(event.host, event, options)` formats replies without checking `stopHookActive`.
+
+The [tests](./test/hookreply.test.ts) use captured Claude/Codex events and Cursor/Grok/Gemini doc fixtures.
 
 ## License
 

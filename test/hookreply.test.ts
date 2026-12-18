@@ -32,7 +32,7 @@ const captured: [string, Record<string, unknown>, Partial<HookEvent>][] = [
   [
     "Claude Code SessionStart",
     { ...claudeSession, hook_event_name: "SessionStart", source: "startup" },
-    { host: "claude", event: "session-start", name: "SessionStart", sessionId: claudeSession.session_id },
+    { host: "claude-code", event: "session-start", name: "SessionStart", sessionId: claudeSession.session_id },
   ],
   [
     "Claude Code PostToolUse after Edit",
@@ -50,7 +50,7 @@ const captured: [string, Record<string, unknown>, Partial<HookEvent>][] = [
       tool_use_id: "toolu_0174F7aPe5BuDswNhjtMMLCh",
       duration_ms: 2477,
     },
-    { host: "claude", event: "post-edit", files: ["/home/user/app/src/main.ts"] },
+    { host: "claude-code", event: "post-edit", files: ["/home/user/app/src/main.ts"] },
   ],
   [
     "Claude Code PostToolUse after Write",
@@ -63,7 +63,7 @@ const captured: [string, Record<string, unknown>, Partial<HookEvent>][] = [
       tool_use_id: "toolu_013KW6cyz947Wvg3FCs8QEbe",
       duration_ms: 249,
     },
-    { host: "claude", event: "post-edit", files: ["/home/user/app/src/extra.ts"] },
+    { host: "claude-code", event: "post-edit", files: ["/home/user/app/src/extra.ts"] },
   ],
   [
     "Claude Code Stop",
@@ -75,7 +75,7 @@ const captured: [string, Record<string, unknown>, Partial<HookEvent>][] = [
       background_tasks: [],
       session_crons: [],
     },
-    { host: "claude", event: "stop", name: "Stop", stopHookActive: false },
+    { host: "claude-code", event: "stop", name: "Stop", stopHookActive: false },
   ],
   [
     "Codex SessionStart",
@@ -230,7 +230,7 @@ const docsDerived: [string, Record<string, unknown>, Partial<HookEvent>][] = [
       timestamp: "2026-12-06T10:00:00.000Z",
       source: "startup",
     },
-    { host: "gemini", event: "session-start" },
+    { host: "gemini-cli", event: "session-start" },
   ],
   [
     "Gemini CLI AfterTool after write_file",
@@ -244,7 +244,7 @@ const docsDerived: [string, Record<string, unknown>, Partial<HookEvent>][] = [
       tool_input: { file_path: "/home/user/app/src/a.ts", content: "x" },
       tool_response: { llmContent: "ok" },
     },
-    { host: "gemini", event: "post-edit", files: ["/home/user/app/src/a.ts"] },
+    { host: "gemini-cli", event: "post-edit", files: ["/home/user/app/src/a.ts"] },
   ],
   [
     "Gemini CLI AfterAgent",
@@ -258,7 +258,7 @@ const docsDerived: [string, Record<string, unknown>, Partial<HookEvent>][] = [
       prompt_response: "done",
       stop_hook_active: false,
     },
-    { host: "gemini", event: "stop", stopHookActive: false },
+    { host: "gemini-cli", event: "stop", stopHookActive: false },
   ],
 ];
 
@@ -304,7 +304,7 @@ describe("readHookEvent", () => {
       yield bytes.slice(0, 10);
       yield bytes.slice(10);
     }
-    expect(await readHookEvent(chunks())).toMatchObject({ host: "claude", event: "stop" });
+    expect(await readHookEvent(chunks())).toMatchObject({ host: "claude-code", event: "stop" });
   });
 
   test("the host option skips detection", async () => {
@@ -327,7 +327,7 @@ describe("renderHookReply", () => {
   const start = { event: "session-start", name: "SessionStart" } as const;
 
   test("Claude Code and Codex: context goes through hookSpecificOutput", () => {
-    for (const host of ["claude", "codex"] as const) {
+    for (const host of ["claude-code", "codex"] as const) {
       expect(renderHookReply(host, edit, { context: "1 problem" })).toEqual({
         stdout: '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"1 problem"}}\n',
         exitCode: 0,
@@ -337,7 +337,7 @@ describe("renderHookReply", () => {
   });
 
   test("a block is a JSON decision with exit 0, never exit 2", () => {
-    for (const host of ["claude", "codex", "grok"] as const) {
+    for (const host of ["claude-code", "codex", "grok"] as const) {
       expect(renderHookReply(host, stop, { block: { reason: "Fix VITE0022." } })).toEqual({
         stdout: '{"decision":"block","reason":"Fix VITE0022."}\n',
         exitCode: 0,
@@ -346,17 +346,17 @@ describe("renderHookReply", () => {
   });
 
   test("context on stop is a systemMessage, which does not continue the turn", () => {
-    expect(renderHookReply("claude", stop, { context: "2 warnings" })).toEqual({
+    expect(renderHookReply("claude-code", stop, { context: "2 warnings" })).toEqual({
       stdout: '{"systemMessage":"2 warnings"}\n',
       exitCode: 0,
     });
   });
 
   test("Gemini CLI denies the AfterAgent turn to retry it", () => {
-    expect(renderHookReply("gemini", { event: "stop", name: "AfterAgent" }, { block: { reason: "r" } }).stdout).toBe(
+    expect(renderHookReply("gemini-cli", { event: "stop", name: "AfterAgent" }, { block: { reason: "r" } }).stdout).toBe(
       '{"decision":"deny","reason":"r"}\n',
     );
-    expect(renderHookReply("gemini", { event: "post-edit", name: "AfterTool" }, { context: "c" }).stdout).toBe(
+    expect(renderHookReply("gemini-cli", { event: "post-edit", name: "AfterTool" }, { context: "c" }).stdout).toBe(
       '{"hookSpecificOutput":{"hookEventName":"AfterTool","additionalContext":"c"}}\n',
     );
   });
@@ -377,7 +377,7 @@ describe("renderHookReply", () => {
   });
 
   test("an empty reply is empty stdout with exit 0", () => {
-    for (const host of ["claude", "codex", "cursor", "grok", "gemini"] as const) {
+    for (const host of ["claude-code", "codex", "cursor", "grok", "gemini-cli"] as const) {
       expect(renderHookReply(host, stop)).toEqual({ stdout: "", exitCode: 0 });
     }
   });
@@ -414,8 +414,8 @@ describe("printHookConfig", () => {
     JSON.parse(printHookConfig(host, "acme hook", options));
   const hook = { hooks: [{ type: "command", command: "acme hook", timeout: 60 }] };
 
-  test("claude", () => {
-    expect(parse("claude")).toEqual({
+  test("claude-code", () => {
+    expect(parse("claude-code")).toEqual({
       hooks: { SessionStart: [hook], PostToolUse: [{ matcher: "Write|Edit|MultiEdit", ...hook }], Stop: [hook] },
     });
   });
@@ -428,7 +428,7 @@ describe("printHookConfig", () => {
   });
 
   test("grok reads the Claude Code shape", () => {
-    expect(parse("grok")).toEqual(parse("claude"));
+    expect(parse("grok")).toEqual(parse("claude-code"));
   });
 
   test("cursor", () => {
@@ -441,7 +441,7 @@ describe("printHookConfig", () => {
 
   test("gemini counts timeouts in milliseconds", () => {
     const geminiHook = { hooks: [{ type: "command", command: "acme hook", timeout: 60000 }] };
-    expect(parse("gemini")).toEqual({
+    expect(parse("gemini-cli")).toEqual({
       hooks: {
         SessionStart: [geminiHook],
         AfterTool: [{ matcher: "write_file|replace", ...geminiHook }],

@@ -1,21 +1,12 @@
-export type HookHost = "claude" | "codex" | "cursor" | "grok" | "gemini";
+import type { HookFormatId, HookPayload } from "whohosts/hooks";
 
-export const hookHosts: readonly HookHost[] = ["claude", "codex", "cursor", "grok", "gemini"];
+export { HOOK_AGENTS as hookHosts } from "whohosts/hooks";
+export type { HookEventKind } from "whohosts/hooks";
 
-export type HookEventKind = "session-start" | "post-edit" | "stop" | "other";
+/** A host id from the `skills` CLI: `claude-code`, `codex`, `cursor`, `grok` or `gemini-cli`. */
+export type HookHost = HookFormatId;
 
-export interface HookEvent {
-  host: HookHost;
-  event: HookEventKind;
-  /** The event name as the host sent it, such as `PostToolUse` or `afterFileEdit`. */
-  name: string;
-  sessionId: string;
-  /** The folder relative `files` resolve against. */
-  cwd?: string;
-  /** Files an edit wrote, as the host named them. Only `post-edit` events have any. */
-  files: string[];
-  /** True when a block already kept the agent working this turn; blocking again would loop. */
-  stopHookActive: boolean;
+export interface HookEvent extends HookPayload {
   /** The parsed JSON payload, untouched. */
   raw: Record<string, unknown>;
 }

@@ -53,12 +53,12 @@ Run only the local hook.mjs example in https://github.com/words-with-agents/hook
 
 ## Register the hook
 
-`printHookConfig` only returns text to merge into `.claude/settings.json` or `hookConfigPaths[host]`.
+`printHookConfig` only returns text to merge into `.claude/settings.json` or `hookConfigPaths[host]`. Hosts use the `skills` CLI ids: `claude-code`, `codex`, `cursor`, `grok` and `gemini-cli`.
 
 ```sh
 node --input-type=module <<'JS'
 import { printHookConfig } from "hookreply";
-process.stdout.write(printHookConfig("claude", 'node "$CLAUDE_PROJECT_DIR/hook.mjs"'));
+process.stdout.write(printHookConfig("claude-code", 'node "$CLAUDE_PROJECT_DIR/hook.mjs"'));
 JS
 ```
 
@@ -68,14 +68,14 @@ Pass `{ timeout, commandWindows }` third (`timeout` in seconds, default `60`, Ge
 
 ## Events and replies
 
-`event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative `files` against `cwd` when supplied. Skip detection with `{ host }` as `runHook`'s third argument.
+`event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative `files` against `cwd` when supplied. Skip detection with `{ host }` as `runHook`'s third argument; `claude` and `gemini` work there as aliases.
 
 Return `{ context }` where supported, or `{ block: { reason } }` on `stop` to continue. On `stop` with `stopHookActive`, `runHook` drops `block` (no loop) and uses `context` or `reason`.
 
 | Host | Context | Stop block (`reason`) |
 | --- | --- | --- |
-| `claude`, `codex`, `grok` | `hookSpecificOutput.additionalContext`, or non-continuing `systemMessage` on stop | `decision: "block"` |
-| `gemini` | Same | `decision: "deny"` |
+| `claude-code`, `codex`, `grok` | `hookSpecificOutput.additionalContext`, or non-continuing `systemMessage` on stop | `decision: "block"` |
+| `gemini-cli` | Same | `decision: "deny"` |
 | `cursor` | `additional_context` on `session-start` only (empty on `post-edit`, `stop`) | `followup_message` |
 
 ## Errors and lower-level functions

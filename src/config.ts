@@ -1,3 +1,4 @@
+import { projectHookFile } from "whohosts/hooks";
 import type { HookHost } from "./types.ts";
 
 export interface HookConfigOptions {
@@ -17,13 +18,7 @@ export function printHookConfig(
 }
 
 /** Where each host reads that JSON from, relative to the project. */
-export const hookConfigPaths: Record<HookHost, string> = {
-  claude: ".claude/settings.json",
-  codex: ".codex/hooks.json",
-  cursor: ".cursor/hooks.json",
-  grok: ".grok/hooks/<name>.json",
-  gemini: ".gemini/settings.json",
-};
+export const hookConfigPaths: Record<HookHost, string> = projectHookFile;
 
 function config(host: HookHost, command: string, timeout: number, commandWindows?: string): unknown {
   if (host === "cursor") {
@@ -43,7 +38,7 @@ function config(host: HookHost, command: string, timeout: number, commandWindows
       },
     ],
   });
-  if (host === "gemini") {
+  if (host === "gemini-cli") {
     // Gemini CLI counts hook timeouts in milliseconds and names its turn-end event AfterAgent.
     const hook = handler(timeout * 1000);
     return {

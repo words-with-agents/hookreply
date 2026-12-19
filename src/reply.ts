@@ -12,7 +12,7 @@ export function renderHookReply(
 ): HookReply {
   if (host === "cursor") return json(cursorReply(event, context, block));
   if (block) {
-    const decision = host === "gemini" ? "deny" : "block";
+    const decision = host === "gemini-cli" ? "deny" : "block";
     return json({ decision, reason: block.reason });
   }
   if (context === undefined) return json(undefined);

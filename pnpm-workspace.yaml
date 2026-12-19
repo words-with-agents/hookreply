@@ -1,2 +1,5 @@
 allowBuilds:
   tsdown: false
+minimumReleaseAgeExclude:
+  # words-with-agents publishes whohosts.
+  - whohosts@0.1.2

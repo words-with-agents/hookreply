@@ -52,6 +52,7 @@
     "publint": "^0.3.25",
     "tsdown": "^0.23.8",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "whohosts": "^0.1.2"
   }
 }

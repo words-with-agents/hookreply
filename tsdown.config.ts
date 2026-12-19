@@ -7,6 +7,7 @@ const config: UserConfig = defineConfig({
   dts: true,
   clean: true,
   publint: true,
+  deps: { alwaysBundle: ["whohosts", /^whohosts\//], onlyBundle: ["whohosts"] },
 });
 
 export default config;

@@ -201,8 +201,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
       whohosts:
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.2
+        version: 0.1.2
 
 packages:
 
@@ -881,8 +881,8 @@ packages:
       jsdom:
         optional: true
 
-  whohosts@0.1.1:
-    resolution: {integrity: sha512-1wKl7wPzOv+htri0INy5HKi6VElaQzmpQUWRiwrmJjTOod7yAHaDFqB0V2MIxc2oJg2z9RD+VVBE/6N7RSUleQ==}
+  whohosts@0.1.2:
+    resolution: {integrity: sha512-3kP+cJZhCvOxj4L+uYjcRXPxRH30X+7XPzSw3YqBx2wnTidTYrRPS36V1sqKvpNpQ10nAXokHFmsoTWC2rqxaw==}
     engines: {node: '>=22.12.0'}
 
   why-is-node-running@3.2.1:
@@ -1342,7 +1342,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  whohosts@0.1.1: {}
+  whohosts@0.1.2: {}
 
   why-is-node-running@3.2.1: {}
 

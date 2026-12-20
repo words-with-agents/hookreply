@@ -287,6 +287,17 @@ describe("readHookEvent", () => {
     ).toMatchObject({ event: "other", files: [] });
   });
 
+  test("a Codex move tells the hook which file it can read", async () => {
+    const command = "*** Begin Patch\n*** Update File: a.ts\n*** Move to: b.ts\n@@\n-old\n+new\n*** End Patch";
+    const event = await read({
+      ...codexTurn,
+      hook_event_name: "PostToolUse",
+      tool_name: "apply_patch",
+      tool_input: { command },
+    });
+    expect(event.files).toEqual(["b.ts"]);
+  });
+
   test("a Codex patch that only deletes is not an edit", async () => {
     expect(
       await read({

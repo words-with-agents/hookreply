@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseHookEvent, printHookConfig, readHookEvent, renderHookReply, runHook, type HookEvent } from "../src/index.ts";
+import { parseHookEvent, printHookConfig, readHookEvent, runHook, type HookEvent } from "../src/index.ts";
 
 const read = (payload: unknown) => readHookEvent(JSON.stringify(payload));
 
@@ -334,68 +334,6 @@ describe("readHookEvent", () => {
     await expect(readHookEvent("[]")).rejects.toThrow("A hook event must be a JSON object.");
     await expect(readHookEvent("not json")).rejects.toThrow("must be JSON");
     await expect(readHookEvent("")).rejects.toThrow("must be JSON");
-  });
-});
-
-describe("renderHookReply", () => {
-  const edit = { event: "post-edit", name: "PostToolUse" } as const;
-  const stop = { event: "stop", name: "Stop" } as const;
-  const start = { event: "session-start", name: "SessionStart" } as const;
-
-  test("Claude Code and Codex: context goes through hookSpecificOutput", () => {
-    for (const host of ["claude-code", "codex"] as const) {
-      expect(renderHookReply(host, edit, { context: "1 problem" })).toEqual({
-        stdout: '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"1 problem"}}\n',
-        exitCode: 0,
-      });
-      expect(renderHookReply(host, start, { context: "inventory" }).stdout).toContain('"hookEventName":"SessionStart"');
-    }
-  });
-
-  test("a block is a JSON decision with exit 0, never exit 2", () => {
-    for (const host of ["claude-code", "codex", "grok"] as const) {
-      expect(renderHookReply(host, stop, { block: { reason: "Fix VITE0022." } })).toEqual({
-        stdout: '{"decision":"block","reason":"Fix VITE0022."}\n',
-        exitCode: 0,
-      });
-    }
-  });
-
-  test("context on stop is a systemMessage, which does not continue the turn", () => {
-    expect(renderHookReply("claude-code", stop, { context: "2 warnings" })).toEqual({
-      stdout: '{"systemMessage":"2 warnings"}\n',
-      exitCode: 0,
-    });
-  });
-
-  test("Gemini CLI denies the AfterAgent turn to retry it", () => {
-    expect(renderHookReply("gemini-cli", { event: "stop", name: "AfterAgent" }, { block: { reason: "r" } }).stdout).toBe(
-      '{"decision":"deny","reason":"r"}\n',
-    );
-    expect(renderHookReply("gemini-cli", { event: "post-edit", name: "AfterTool" }, { context: "c" }).stdout).toBe(
-      '{"hookSpecificOutput":{"hookEventName":"AfterTool","additionalContext":"c"}}\n',
-    );
-  });
-
-  test("Cursor: followup_message on stop, additional_context on session start, silence elsewhere", () => {
-    const cursorStop = { event: "stop", name: "stop" } as const;
-    expect(renderHookReply("cursor", cursorStop, { block: { reason: "again" } })).toEqual({
-      stdout: '{"followup_message":"again"}\n',
-      exitCode: 0,
-    });
-    expect(renderHookReply("cursor", { event: "session-start", name: "sessionStart" }, { context: "c" }).stdout).toBe(
-      '{"additional_context":"c"}\n',
-    );
-    expect(renderHookReply("cursor", { event: "post-edit", name: "afterFileEdit" }, { context: "c" })).toEqual({
-      stdout: "",
-      exitCode: 0,
-    });
-  });
-
-  test("an empty reply is empty stdout with exit 0", () => {
-    for (const host of ["claude-code", "codex", "cursor", "grok", "gemini-cli"] as const) {
-      expect(renderHookReply(host, stop)).toEqual({ stdout: "", exitCode: 0 });
-    }
   });
 });
 

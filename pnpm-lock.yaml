@@ -201,8 +201,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
       whohosts:
-        specifier: https://pkg.pr.new/words-with-agents/whohosts/whohosts@fef768a93742040402c2d415450733a9d793435a
-        version: https://pkg.pr.new/words-with-agents/whohosts/whohosts@fef768a93742040402c2d415450733a9d793435a
+        specifier: https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac
+        version: https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac
 
 packages:
 
@@ -881,8 +881,8 @@ packages:
       jsdom:
         optional: true
 
-  whohosts@https://pkg.pr.new/words-with-agents/whohosts/whohosts@fef768a93742040402c2d415450733a9d793435a:
-    resolution: {integrity: sha512-8f3keePLT8OjdWcPZqIm8dPLI89fuh5tFvpEDoN8f51/nL74ryXV/Fq1VHSjxICWhWyfGwymhFp5gkCMJ90wlA==, tarball: https://pkg.pr.new/words-with-agents/whohosts/whohosts@fef768a93742040402c2d415450733a9d793435a}
+  whohosts@https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac:
+    resolution: {integrity: sha512-+QusXSAntvw9tATsH3/8Kec77CNdgnTNeTyWQlyCE/RDjHqMBaBUoAYqaU0iH0xZdtlMS4Rwk91dpTKnbqrBEg==, tarball: https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac}
     version: 0.1.2
     engines: {node: '>=22.12.0'}
 
@@ -1343,7 +1343,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  whohosts@https://pkg.pr.new/words-with-agents/whohosts/whohosts@fef768a93742040402c2d415450733a9d793435a: {}
+  whohosts@https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac: {}
 
   why-is-node-running@3.2.1: {}
 

@@ -123,9 +123,14 @@ const captured: [string, Record<string, unknown>, Partial<HookEvent>][] = [
   ],
 ];
 
-// Docs-derived payloads: Cursor's hooks guide, Grok's user guide (hooks), Gemini CLI's hooks reference.
-// Neither CLI could be run here: cursor-agent needs a login and Grok Build's usage balance was exhausted.
+// Examples from the Claude Code, Cursor, Grok and Gemini CLI hook references.
+// cursor-agent needs a login and Grok Build's usage balance was exhausted.
 const docsDerived: [string, Record<string, unknown>, Partial<HookEvent>][] = [
+  [
+    "Claude Code SessionStart with the model on resume",
+    { ...claudeSession, hook_event_name: "SessionStart", source: "resume", model: "claude-opus-5" },
+    { host: "claude-code", event: "session-start", sessionId: claudeSession.session_id },
+  ],
   [
     "Cursor sessionStart",
     {

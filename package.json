@@ -53,6 +53,6 @@
     "tsdown": "^0.23.8",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
-    "whohosts": "^0.1.2"
+    "whohosts": "https://pkg.pr.new/words-with-agents/whohosts/whohosts@fef768a93742040402c2d415450733a9d793435a"
   }
 }

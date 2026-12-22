@@ -323,6 +323,27 @@ describe("readHookEvent", () => {
     expect(await readHookEvent(chunks())).toMatchObject({ host: "claude-code", event: "stop" });
   });
 
+  test("a character split across byte chunks is decoded whole", async () => {
+    const cwd = "/home/usér/app/日本";
+    const bytes = new TextEncoder().encode(JSON.stringify({ ...claudeTurn, cwd, hook_event_name: "Stop" }));
+    for (let split = 1; split < bytes.length; split++) {
+      async function* chunks() {
+        yield bytes.slice(0, split);
+        yield bytes.slice(split);
+      }
+      expect((await readHookEvent(chunks())).cwd).toBe(cwd);
+    }
+  });
+
+  test("reads a stream that mixes text and bytes", async () => {
+    const text = JSON.stringify({ ...claudeTurn, hook_event_name: "Stop" });
+    async function* chunks() {
+      yield text.slice(0, 10);
+      yield new TextEncoder().encode(text.slice(10));
+    }
+    expect(await readHookEvent(chunks())).toMatchObject({ host: "claude-code", event: "stop" });
+  });
+
   test("the host option skips detection", async () => {
     expect(await readHookEvent(JSON.stringify({ hook_event_name: "Stop" }), { host: "codex" })).toMatchObject({
       host: "codex",
@@ -355,6 +376,44 @@ describe("runHook fails open", () => {
   test("a block on a stop the host already blocked once becomes a warning", async () => {
     const reply = await runHook(stopInput({ stop_hook_active: true }), () => ({ block: { reason: "still broken" } }));
     expect(reply).toEqual({ stdout: '{"systemMessage":"still broken"}\n', exitCode: 0 });
+  });
+
+  test("a thrown value that is not an Error still exits 0", async () => {
+    const reply = await runHook(stopInput(), () => {
+      throw "plain";
+    });
+    expect(reply).toEqual({ stdout: "", exitCode: 0, stderr: "hookreply: plain\n" });
+  });
+
+  test("an already blocked stop keeps the handler's context over the block reason", async () => {
+    const reply = await runHook(stopInput({ stop_hook_active: true }), () => ({
+      context: "2 warnings",
+      block: { reason: "still broken" },
+    }));
+    expect(reply).toEqual({ stdout: '{"systemMessage":"2 warnings"}\n', exitCode: 0 });
+  });
+
+  test("Cursor's second block on the same stop sends no follow-up", async () => {
+    const stop = JSON.stringify({ hook_event_name: "stop", conversation_id: "conv-1", status: "completed", loop_count: 1 });
+    expect(await runHook(stop, () => ({ block: { reason: "again" } }))).toEqual({ stdout: "", exitCode: 0 });
+  });
+
+  test("a handler that answers nothing stays silent", async () => {
+    expect(await runHook(stopInput(), () => {})).toEqual({ stdout: "", exitCode: 0 });
+  });
+
+  test("waits for an async handler", async () => {
+    const reply = await runHook(stopInput(), async (event) => {
+      await Promise.resolve();
+      return { context: `checked ${event.sessionId}` };
+    });
+    expect(reply).toEqual({ stdout: `{"systemMessage":"checked ${claudeTurn.session_id}"}\n`, exitCode: 0 });
+  });
+
+  test("the host option reaches the reply format", async () => {
+    const stop = JSON.stringify({ hook_event_name: "Stop" });
+    const reply = await runHook(stop, () => ({ block: { reason: "fix it" } }), { host: "gemini-cli" });
+    expect(reply).toEqual({ stdout: '{"decision":"deny","reason":"fix it"}\n', exitCode: 0 });
   });
 
   test("a block on a fresh stop goes through", async () => {
@@ -391,6 +450,28 @@ describe("printHookConfig", () => {
       version: 1,
       hooks: { sessionStart: [entry], afterFileEdit: [entry], stop: [entry] },
     });
+  });
+
+  test("a custom timeout stays in seconds, and in milliseconds for Gemini CLI", () => {
+    expect(parse("claude-code", { timeout: 5 }).hooks.Stop[0].hooks[0].timeout).toBe(5);
+    expect(parse("codex", { timeout: 5 }).hooks.PostToolUse[0].hooks[0].timeout).toBe(5);
+    expect(parse("cursor", { timeout: 5 }).hooks.stop[0].timeout).toBe(5);
+    expect(parse("gemini-cli", { timeout: 5 }).hooks.AfterAgent[0].hooks[0].timeout).toBe(5000);
+  });
+
+  test.each(["claude-code", "grok", "gemini-cli", "cursor"] as const)(
+    "%s has no field for a Windows command, so it is left out",
+    (host) => {
+      const text = printHookConfig(host, "acme hook", { commandWindows: "acme.cmd hook" });
+      expect(text).not.toContain("acme.cmd");
+      expect(text).toBe(printHookConfig(host, "acme hook"));
+    },
+  );
+
+  test("prints indented JSON that ends with one newline", () => {
+    const text = printHookConfig("cursor", "acme hook");
+    expect(text.startsWith('{\n  "version": 1,\n')).toBe(true);
+    expect(text.endsWith("}\n")).toBe(true);
   });
 
   test("gemini counts timeouts in milliseconds", () => {

@@ -1,6 +1,6 @@
 {
   "name": "hookreply",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Read agent hook events and reply in each host's format.",
   "keywords": [
     "agent",

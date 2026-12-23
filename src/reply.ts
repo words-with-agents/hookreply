@@ -1,18 +1,21 @@
+import { hookHostOf } from "whohosts/hooks";
 import type { HookEvent, HookHost, HookReply, HookReplyOptions } from "./types.ts";
 
 /**
  * Renders what a command answers into the stdout and exit code the host reads. The decision always
  * travels as JSON on stdout with exit 0: Claude Code reads exit 2 on `Stop` as a block, and a bug in
- * the hook command must not turn into one.
+ * the hook command must not turn into one. Aliases such as `claude` and `gemini` work for `host`;
+ * a host with no hooks throws.
  */
 export function renderHookReply(
-  host: HookHost,
+  host: HookHost | (string & {}),
   event: Pick<HookEvent, "event" | "name">,
   { context, block }: HookReplyOptions = {},
 ): HookReply {
-  if (host === "cursor") return json(cursorReply(event, context, block));
+  const id = hookHostOf(host);
+  if (id === "cursor") return json(cursorReply(event, context, block));
   if (block) {
-    const decision = host === "gemini-cli" ? "deny" : "block";
+    const decision = id === "gemini-cli" ? "deny" : "block";
     return json({ decision, reason: block.reason });
   }
   if (context === undefined) return json(undefined);

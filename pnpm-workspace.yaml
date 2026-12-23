@@ -1,2 +1,4 @@
 allowBuilds:
   tsdown: false
+minimumReleaseAgeExclude:
+  - whohosts@0.1.3

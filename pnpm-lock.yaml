@@ -201,8 +201,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
       whohosts:
-        specifier: https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac
-        version: https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac
+        specifier: ^0.1.3
+        version: 0.1.3
 
 packages:
 
@@ -881,9 +881,8 @@ packages:
       jsdom:
         optional: true
 
-  whohosts@https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac:
-    resolution: {integrity: sha512-+QusXSAntvw9tATsH3/8Kec77CNdgnTNeTyWQlyCE/RDjHqMBaBUoAYqaU0iH0xZdtlMS4Rwk91dpTKnbqrBEg==, tarball: https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac}
-    version: 0.1.2
+  whohosts@0.1.3:
+    resolution: {integrity: sha512-6ffjvwFCQc9aiEqHaCI/uhXjlPRAEnSz9A5YhYQoCkqWYEUCkZuAUouqONDufTas0QgenISXw1OOQzeAyiDVgg==}
     engines: {node: '>=22.12.0'}
 
   why-is-node-running@3.2.1:
@@ -1343,7 +1342,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  whohosts@https://pkg.pr.new/words-with-agents/whohosts/whohosts@ae03199b72389fe64778acce584abb918d4897ac: {}
+  whohosts@0.1.3: {}
 
   why-is-node-running@3.2.1: {}
 

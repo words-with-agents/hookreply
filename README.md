@@ -68,7 +68,7 @@ Pass `{ timeout, commandWindows }` third (`timeout` in seconds, default `60`, Ge
 
 ## Events and replies
 
-`event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative `files` against `cwd` when supplied. Skip detection with `{ host }` as `runHook`'s third argument; `claude` and `gemini` work there as aliases.
+`event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative `files` against `cwd` when supplied. Skip detection with `{ host }` as `runHook`'s third argument. `claude` and `gemini` work as aliases wherever a host is passed, and a host with no hooks throws.
 
 Return `{ context }` where supported, or `{ block: { reason } }` on `stop` to continue. On `stop` with `stopHookActive`, `runHook` drops `block` (no loop) and uses `context` or `reason`.
 

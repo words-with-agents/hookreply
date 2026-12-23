@@ -12,6 +12,12 @@ const afterTool = { event: "post-edit", name: "AfterTool" } as const;
 const afterAgent = { event: "stop", name: "AfterAgent" } as const;
 
 describe("renderHookReply", () => {
+  test("an alias replies in its host's format, and a host with no hooks throws", () => {
+    const block = { block: { reason: "Fix VITE0022." } };
+    expect(renderHookReply("gemini", afterAgent, block)).toEqual(renderHookReply("gemini-cli", afterAgent, block));
+    expect(() => renderHookReply("opencode", stop, block)).toThrow('No hook format for host "opencode".');
+  });
+
   test.each(["claude-code", "codex"] as const)("%s sends context through hookSpecificOutput", (host) => {
     expect(renderHookReply(host, edit, { context: "1 problem" })).toEqual({
       stdout: '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"1 problem"}}\n',

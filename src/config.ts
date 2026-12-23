@@ -1,4 +1,4 @@
-import { projectHookFile } from "whohosts/hooks";
+import { hookHostOf, projectHookFile } from "whohosts/hooks";
 import type { HookHost } from "./types.ts";
 
 export interface HookConfigOptions {
@@ -8,13 +8,16 @@ export interface HookConfigOptions {
   commandWindows?: string;
 }
 
-/** The JSON that registers `command` for session start, file edits and stop. */
+/**
+ * The JSON that registers `command` for session start, file edits and stop. Aliases such as `claude`
+ * and `gemini` work, as they do when reading an event. Throws for a host with no hooks.
+ */
 export function printHookConfig(
-  host: HookHost,
+  host: HookHost | (string & {}),
   command: string,
   { timeout = 60, commandWindows }: HookConfigOptions = {},
 ): string {
-  return `${JSON.stringify(config(host, command, timeout, commandWindows), null, 2)}\n`;
+  return `${JSON.stringify(config(hookHostOf(host), command, timeout, commandWindows), null, 2)}\n`;
 }
 
 /** Where each host reads that JSON from, relative to the project. */

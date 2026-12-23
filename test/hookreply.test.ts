@@ -459,6 +459,12 @@ describe("printHookConfig", () => {
     expect(parse("gemini-cli", { timeout: 5 }).hooks.AfterAgent[0].hooks[0].timeout).toBe(5000);
   });
 
+  test("an alias prints its host's config, and a host with no hooks throws", () => {
+    expect(parse("gemini")).toEqual(parse("gemini-cli"));
+    expect(parse("claude")).toEqual(parse("claude-code"));
+    expect(() => parse("opencode")).toThrow('No hook format for host "opencode".');
+  });
+
   test.each(["claude-code", "grok", "gemini-cli", "cursor"] as const)(
     "%s has no field for a Windows command, so it is left out",
     (host) => {

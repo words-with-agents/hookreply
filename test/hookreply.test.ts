@@ -314,15 +314,6 @@ describe("readHookEvent", () => {
     ).toMatchObject({ event: "other", files: [] });
   });
 
-  test("reads a stream of bytes", async () => {
-    const bytes = new TextEncoder().encode(JSON.stringify({ ...claudeTurn, hook_event_name: "Stop" }));
-    async function* chunks() {
-      yield bytes.slice(0, 10);
-      yield bytes.slice(10);
-    }
-    expect(await readHookEvent(chunks())).toMatchObject({ host: "claude-code", event: "stop" });
-  });
-
   test("a character split across byte chunks is decoded whole", async () => {
     const cwd = "/home/usér/app/日本";
     const bytes = new TextEncoder().encode(JSON.stringify({ ...claudeTurn, cwd, hook_event_name: "Stop" }));

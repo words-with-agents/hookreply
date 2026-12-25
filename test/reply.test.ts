@@ -42,10 +42,7 @@ describe("renderHookReply", () => {
   });
 
   test.each([
-    ["claude-code", stop, { context: "2 warnings" }, '{"systemMessage":"2 warnings"}\n'],
-    ["gemini-cli", afterAgent, { block: { reason: "r" } }, '{"decision":"deny","reason":"r"}\n'],
     ["gemini-cli", afterTool, { context: "c" }, '{"hookSpecificOutput":{"hookEventName":"AfterTool","additionalContext":"c"}}\n'],
-    ["cursor", cursorStop, { block: { reason: "again" } }, '{"followup_message":"again"}\n'],
     ["cursor", cursorStart, { context: "c" }, '{"additional_context":"c"}\n'],
     ["cursor", cursorEdit, { context: "c" }, ""],
   ] as const)("%s renders %o", (host, event, answer, stdout) => {

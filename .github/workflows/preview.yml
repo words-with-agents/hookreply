@@ -27,3 +27,6 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - run: pnpm dlx pkg-pr-new@0.0.95 publish --pnpm --packageManager=pnpm
+        env:
+          # pnpm pack would run the build again through prepack.
+          pnpm_config_ignore_scripts: "true"

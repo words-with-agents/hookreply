@@ -88,6 +88,12 @@ Return nothing to keep the host's normal behavior. Return `{ block: { reason } }
 
 On a normalized `stop` event, `context` is a notice that lets the turn end. If a block already kept the agent working, `runHook` uses that notice or, on Cursor, puts the reason on stderr. Unsupported replies return a diagnostic. When calling `renderHookReply` directly, write `reply.stderr` to see it.
 
+### Rewrite, ask and stop
+
+Return `{ action: "rewrite", input }` on the pre-tool event to send updated arguments. Codex requires an allow decision with the rewrite. Gemini CLI merges the supplied fields into the original arguments. Cursor applies rewrites in the individual tool handlers.
+
+Return `{ action: "ask", reason }` on `PreToolUse` to request approval in Claude Code or Grok. Return `{ action: "stop", reason }` on prompt submission in any host or at the end of a turn in Claude Code, Codex, Grok and Gemini CLI. Grok and Gemini CLI also accept it on their tool events when they own the tool runtime. Unsupported combinations return a diagnostic.
+
 ## Errors and lower-level functions
 
 `runHook` returns `exitCode: 0`. Parse or handler errors populate `stderr` and leave `stdout` empty. Use `failOpen(message)` for your errors.

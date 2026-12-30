@@ -1,6 +1,6 @@
 import { readHookEvent, type ReadHookEventOptions } from "./read.ts";
 import { failOpen, renderHookReply } from "./reply.ts";
-import type { HookEvent, HookReply, HookReplyOptions } from "./types.ts";
+import type { HookAnswer, HookEvent, HookReply } from "./types.ts";
 
 /**
  * Reads the event, asks `handle` what to answer, and renders it. Never blocks by accident: input that
@@ -9,7 +9,7 @@ import type { HookEvent, HookReply, HookReplyOptions } from "./types.ts";
  */
 export async function runHook(
   stdin: string | AsyncIterable<string | Uint8Array>,
-  handle: (event: HookEvent) => HookReplyOptions | void | Promise<HookReplyOptions | void>,
+  handle: (event: HookEvent) => HookAnswer | void | Promise<HookAnswer | void>,
   options: ReadHookEventOptions = {},
 ): Promise<HookReply> {
   try {

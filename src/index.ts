@@ -1,5 +1,6 @@
 export { hookHosts } from "./types.ts";
 export type {
+  HookAnswer,
   HookEvent,
   HookEventKind,
   HookHost,

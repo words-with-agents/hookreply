@@ -18,6 +18,11 @@ export interface HookReplyOptions {
   block?: { reason: string };
 }
 
+export type HookAnswer =
+  | (HookReplyOptions & { action?: never })
+  | ({ action: "rewrite"; input: Record<string, unknown> } & { context?: never; block?: never })
+  | ({ action: "ask" | "stop"; reason: string } & { context?: never; block?: never });
+
 export interface HookReply {
   stdout: string;
   /** Always 0 for a rendered reply: the decision travels in `stdout`, so a bug never blocks the agent. */

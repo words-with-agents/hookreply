@@ -120,6 +120,42 @@ describe("renderHookReply", () => {
     });
   });
 
+  test("uses each host's native rewrite output", () => {
+    const input = { command: "printf fixture" };
+    const answer = { action: "rewrite", input } as const;
+    const cases = [
+      ["claude-code", "PreToolUse", { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: input } }],
+      ["codex", "PreToolUse", { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", updatedInput: input } }],
+      ["cursor", "preToolUse", { updated_input: input }],
+      ["grok", "PreToolUse", { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: input } }],
+      ["gemini-cli", "BeforeTool", { hookSpecificOutput: { tool_input: input } }],
+    ] as const;
+    for (const [host, name, output] of cases) {
+      expect(renderHookReply(host, { event: "other", name }, answer)).toEqual({
+        stdout: `${JSON.stringify(output)}\n`,
+        exitCode: 0,
+      });
+    }
+  });
+
+  test("asks for approval only where the host will prompt", () => {
+    const answer = { action: "ask", reason: "Confirm the fixture." } as const;
+    expect(renderHookReply("grok", { event: "other", name: "PreToolUse" }, answer)).toEqual({
+      stdout: '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Confirm the fixture."}}\n',
+      exitCode: 0,
+    });
+    expect(renderHookReply("cursor", { event: "other", name: "preToolUse" }, answer)).toEqual(
+      failOpen("cursor preToolUse does not support ask."),
+    );
+  });
+
+  test("a stop ends the turn without requesting another model response", () => {
+    expect(renderHookReply("claude-code", stop, { action: "stop", reason: "Done." })).toEqual({
+      stdout: '{"continue":false,"stopReason":"Done."}\n',
+      exitCode: 0,
+    });
+  });
+
   test.each(["subagentStart", "subagentStop"])("Cursor does not accept context on %s", (name) => {
     expect(renderHookReply("cursor", { event: "other", name }, { context: "c" })).toEqual(
       failOpen(`cursor ${name} does not support context.`),

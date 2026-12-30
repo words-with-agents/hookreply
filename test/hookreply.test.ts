@@ -402,6 +402,15 @@ describe("runHook fails open", () => {
     });
   });
 
+  test("runHook returns a tool rewrite in the host's format", async () => {
+    const event = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash" });
+    const input = { command: "printf fixture" };
+    expect(await runHook(event, () => ({ action: "rewrite", input }), { host: "claude-code" })).toEqual({
+      stdout: '{"hookSpecificOutput":{"hookEventName":"PreToolUse","updatedInput":{"command":"printf fixture"}}}\n',
+      exitCode: 0,
+    });
+  });
+
   test("a handler that answers nothing stays silent", async () => {
     expect(await runHook(stopInput(), () => {})).toEqual({ stdout: "", exitCode: 0 });
   });

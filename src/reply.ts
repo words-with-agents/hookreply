@@ -1,5 +1,5 @@
 import { hookFormats, hookHostOf } from "whohosts/hooks";
-import type { HookEvent, HookHost, HookReply, HookReplyOptions } from "./types.ts";
+import type { HookAnswer, HookEvent, HookHost, HookReply } from "./types.ts";
 
 type ReplyEvent = Pick<HookEvent, "event" | "name"> & Partial<Pick<HookEvent, "raw">>;
 
@@ -12,9 +12,11 @@ type ReplyEvent = Pick<HookEvent, "event" | "name"> & Partial<Pick<HookEvent, "r
 export function renderHookReply(
   host: HookHost | (string & {}),
   event: ReplyEvent,
-  { context, block }: HookReplyOptions = {},
+  answer: HookAnswer = {},
 ): HookReply {
   const id = hookHostOf(host);
+  if (answer.action) return renderAction(id, event, answer);
+  const { context, block } = answer;
   if (block) return renderBlock(id, event, block.reason);
   if (context === undefined) return json(undefined);
   // A notice can reach the person without starting another round of work.
@@ -54,6 +56,30 @@ const contextEvents: Record<HookHost, readonly string[]> = {
 // These Codex output schemas reject a top-level decision.
 const codexWithoutDecision = ["SessionStart", "SubagentStart", "Interrupt", "PreCompact", "PostCompact"];
 
+const promptEvents: Record<HookHost, string> = {
+  "claude-code": "UserPromptSubmit",
+  codex: "UserPromptSubmit",
+  cursor: "beforeSubmitPrompt",
+  grok: "UserPromptSubmit",
+  "gemini-cli": "BeforeAgent",
+};
+
+const preToolEvents: Record<HookHost, string> = {
+  "claude-code": "PreToolUse",
+  codex: "PreToolUse",
+  cursor: "preToolUse",
+  grok: "PreToolUse",
+  "gemini-cli": "BeforeTool",
+};
+
+const stopEvents: Record<HookHost, string> = {
+  "claude-code": "Stop",
+  codex: "Stop",
+  cursor: "stop",
+  grok: "Stop",
+  "gemini-cli": "AfterAgent",
+};
+
 function renderBlock(host: HookHost, { event, name, raw }: ReplyEvent, reason: string): HookReply {
   if (host === "cursor") {
     switch (name) {
@@ -89,6 +115,36 @@ function renderBlock(host: HookHost, { event, name, raw }: ReplyEvent, reason: s
     return unsupported(host, name, "block");
   }
   return json({ decision: host === "gemini-cli" ? "deny" : "block", reason });
+}
+
+function renderAction(
+  host: HookHost,
+  { event, name }: ReplyEvent,
+  answer: Extract<HookAnswer, { action: string }>,
+): HookReply {
+  if (answer.action === "stop") {
+    if (name === promptEvents[host] && host === "cursor") {
+      return json({ continue: false, user_message: answer.reason });
+    }
+    const toolEvent =
+      (host === "grok" && ["PreToolUse", "PostToolUse", "PostToolUseFailure"].includes(name)) ||
+      (host === "gemini-cli" && ["BeforeTool", "AfterTool"].includes(name));
+    const finishing = event === "stop" && name === stopEvents[host];
+    if (host !== "cursor" && (finishing || name === promptEvents[host] || toolEvent)) {
+      return json({ continue: false, stopReason: answer.reason });
+    }
+  } else if (name === preToolEvents[host]) {
+    if (answer.action === "rewrite") {
+      if (host === "cursor") return json({ updated_input: answer.input });
+      if (host === "gemini-cli") return json({ hookSpecificOutput: { tool_input: answer.input } });
+      if (host === "codex") return specific(name, { permissionDecision: "allow", updatedInput: answer.input });
+      return specific(name, { updatedInput: answer.input });
+    }
+    if (host === "claude-code" || host === "grok") {
+      return specific(name, { permissionDecision: "ask", permissionDecisionReason: answer.reason });
+    }
+  }
+  return unsupported(host, name, answer.action);
 }
 
 function specific(name: string, fields: Record<string, unknown>): HookReply {

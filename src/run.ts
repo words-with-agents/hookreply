@@ -15,12 +15,15 @@ export async function runHook(
   try {
     const event = await readHookEvent(stdin, options);
     const answer = (await handle(event)) ?? {};
+    // Claude also resumes a stopped subagent when given additionalContext.
+    if (event.host === "claude-code" && event.name === "SubagentStop" && event.stopHookActive) {
+      return renderHookReply(event.host, { ...event, event: "stop" }, { context: answer.context ?? answer.block?.reason });
+    }
     if (answer.block && event.stopHookActive && event.event === "stop") {
-      const message = answer.context ?? answer.block.reason;
       if (event.host === "cursor") {
-        return failOpen(`${event.host} ${event.name} already ran a follow-up: ${message}`);
+        return failOpen(`${event.host} ${event.name} already ran a follow-up: ${answer.block.reason}`);
       }
-      return renderHookReply(event.host, event, { context: message });
+      return renderHookReply(event.host, event, { context: answer.context ?? answer.block.reason });
     }
     return renderHookReply(event.host, event, answer);
   } catch (error) {

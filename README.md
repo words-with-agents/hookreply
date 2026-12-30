@@ -34,6 +34,8 @@ if (reply.stderr) process.stderr.write(reply.stderr);
 process.exitCode = reply.exitCode;
 ```
 
+With whohosts 0.1.3, Cursor reports edits through `afterFileEdit`, which cannot receive context. For Cursor context, register `postToolUse` and handle it by name. This version does not populate `files` for that event.
+
 3. Simulate a Claude edit.
 
 ```sh
@@ -86,7 +88,7 @@ Return nothing to keep the host's normal behavior. Return `{ block: { reason } }
 | Cursor completed `stop` | `followup_message` | Unsupported |
 | Cursor `afterFileEdit`, `afterTabFileEdit` | Unsupported | Unsupported |
 
-On a normalized `stop` event, `context` is a notice that lets the turn end. If a block already kept the agent working, `runHook` uses that notice or, on Cursor, puts the reason on stderr. Unsupported replies return a diagnostic. When calling `renderHookReply` directly, write `reply.stderr` to see it.
+On a normalized `stop` event, `context` is a notice that lets the turn end. If a block already kept the agent working, `runHook` uses that notice or, on Cursor, puts the reason on stderr. On an active Claude Code `SubagentStop`, `runHook` converts both context and block replies to notices to avoid restarting the subagent. Unsupported replies return a diagnostic. When calling `renderHookReply` directly, write `reply.stderr` to see it.
 
 ## Errors and lower-level functions
 

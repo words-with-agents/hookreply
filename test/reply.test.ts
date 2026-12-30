@@ -97,6 +97,14 @@ describe("renderHookReply", () => {
     });
   });
 
+  test.each(["claude-code", "gemini-cli"] as const)("%s diagnoses advisory events", (host) => {
+    for (const name of ["SessionStart", "SessionEnd", "Notification"]) {
+      expect(renderHookReply(host, { event: "other", name }, { block: { reason: "check" } })).toEqual(
+        failOpen(`${host} ${name} does not support block.`),
+      );
+    }
+  });
+
   test("Gemini can replace a tool result with a block reason", () => {
     expect(renderHookReply("gemini-cli", afterTool, { block: { reason: "check" } })).toEqual({
       stdout: '{"decision":"deny","reason":"check"}\n',

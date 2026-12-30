@@ -51,8 +51,16 @@ const contextEvents: Record<HookHost, readonly string[]> = {
   "gemini-cli": ["SessionStart", "BeforeAgent", "AfterTool"],
 };
 
-// These Codex output schemas reject a top-level decision.
-const codexWithoutDecision = ["SessionStart", "SubagentStart", "Interrupt", "PreCompact", "PostCompact"];
+const withoutDecision: Record<Exclude<HookHost, "cursor">, readonly string[]> = {
+  "claude-code": [
+    "SessionStart", "SessionEnd", "Setup", "Notification", "SubagentStart", "StopFailure",
+    "InstructionsLoaded", "CwdChanged", "DirectoryAdded", "FileChanged", "WorktreeCreate",
+    "WorktreeRemove", "PostCompact", "PostModelSwitch", "PermissionDenied",
+  ],
+  codex: ["SessionStart", "SessionEnd", "SubagentStart", "Interrupt", "PreCompact", "PostCompact"],
+  grok: ["SessionStart", "SessionEnd", "Notification", "SubagentStart", "StopFailure", "StopCancelled", "PostCompact"],
+  "gemini-cli": ["SessionStart", "SessionEnd", "Notification", "PreCompress"],
+};
 
 function renderBlock(host: HookHost, { event, name, raw }: ReplyEvent, reason: string): HookReply {
   if (host === "cursor") {
@@ -85,7 +93,7 @@ function renderBlock(host: HookHost, { event, name, raw }: ReplyEvent, reason: s
   if (name === "PermissionRequest" && (host === "claude-code" || host === "codex")) {
     return specific(name, { decision: { behavior: "deny", message: reason } });
   }
-  if (host === "codex" && codexWithoutDecision.includes(name)) {
+  if (withoutDecision[host].includes(name)) {
     return unsupported(host, name, "block");
   }
   return json({ decision: host === "gemini-cli" ? "deny" : "block", reason });

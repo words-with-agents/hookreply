@@ -1,5 +1,7 @@
-import { hookHostOf } from "whohosts/hooks";
+import { hookFormats, hookHostOf } from "whohosts/hooks";
 import type { HookEvent, HookHost, HookReply, HookReplyOptions } from "./types.ts";
+
+type ReplyEvent = Pick<HookEvent, "event" | "name"> & Partial<Pick<HookEvent, "raw">>;
 
 /**
  * Renders what a command answers into the stdout and exit code the host reads. The decision always
@@ -9,30 +11,101 @@ import type { HookEvent, HookHost, HookReply, HookReplyOptions } from "./types.t
  */
 export function renderHookReply(
   host: HookHost | (string & {}),
-  event: Pick<HookEvent, "event" | "name">,
+  event: ReplyEvent,
   { context, block }: HookReplyOptions = {},
 ): HookReply {
   const id = hookHostOf(host);
-  if (id === "cursor") return json(cursorReply(event, context, block));
-  if (block) {
-    const decision = id === "gemini-cli" ? "deny" : "block";
-    return json({ decision, reason: block.reason });
-  }
+  if (block) return renderBlock(id, event, block.reason);
   if (context === undefined) return json(undefined);
-  // `Stop` takes no additional context: a systemMessage shows the text to the person without continuing the turn.
-  if (event.event === "stop") return json({ systemMessage: context });
-  return json({ hookSpecificOutput: { hookEventName: event.name, additionalContext: context } });
+  // A notice can reach the person without starting another round of work.
+  if (event.event === "stop" && id !== "cursor") return json({ systemMessage: context });
+  if (id === "claude-code" && event.name === "PreCompact") {
+    // Claude treats stdout wrapped in braces as structured output.
+    const text = context.trim();
+    const prefix = text.startsWith("{") && text.endsWith("}") ? "Compaction instructions:\n" : "";
+    return { stdout: `${prefix}${context}\n`, exitCode: 0 };
+  }
+  if (hookFormats[id].events.includes(event.name) && !contextEvents[id].includes(event.name)) {
+    return unsupported(id, event.name, "context");
+  }
+  if (id === "cursor") return json({ additional_context: context });
+  return specific(event.name, { additionalContext: context });
 }
 
-// Cursor's `afterFileEdit` has no output channel, so a post-edit reply is empty rather than invented.
-function cursorReply(
-  event: Pick<HookEvent, "event">,
-  context: string | undefined,
-  block: HookReplyOptions["block"],
-): unknown {
-  if (event.event === "stop") return block ? { followup_message: block.reason } : undefined;
-  if (context !== undefined && event.event === "session-start") return { additional_context: context };
-  return undefined;
+const contextEvents: Record<HookHost, readonly string[]> = {
+  "claude-code": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "UserPromptExpansion",
+    "PreToolUse",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "PostToolBatch",
+    "SubagentStart",
+    "SubagentStop",
+    "PostModelSwitch",
+  ],
+  codex: ["SessionStart", "SubagentStart", "PreToolUse", "PostToolUse", "UserPromptSubmit"],
+  cursor: ["sessionStart", "beforeSubmitPrompt", "preToolUse", "postToolUse", "postToolUseFailure"],
+  grok: ["PreToolUse", "PostToolUse", "PostToolUseFailure", "SubagentStop", "SubagentEnd"],
+  "gemini-cli": ["SessionStart", "BeforeAgent", "AfterTool"],
+};
+
+const withoutDecision: Record<Exclude<HookHost, "cursor">, readonly string[]> = {
+  "claude-code": [
+    "SessionStart", "SessionEnd", "Setup", "Notification", "SubagentStart", "StopFailure",
+    "InstructionsLoaded", "CwdChanged", "DirectoryAdded", "FileChanged", "WorktreeCreate",
+    "WorktreeRemove", "PostCompact", "PostModelSwitch", "PermissionDenied",
+  ],
+  codex: ["SessionStart", "SessionEnd", "SubagentStart", "Interrupt", "PreCompact", "PostCompact"],
+  grok: ["SessionStart", "SessionEnd", "Notification", "SubagentStart", "StopFailure", "StopCancelled", "PostCompact"],
+  "gemini-cli": ["SessionStart", "SessionEnd", "Notification", "PreCompress"],
+};
+
+function renderBlock(host: HookHost, { event, name, raw }: ReplyEvent, reason: string): HookReply {
+  if (host === "cursor") {
+    switch (name) {
+      case "preToolUse":
+      case "beforeShellExecution":
+      case "beforeMCPExecution":
+        return json({ permission: "deny", user_message: reason, agent_message: reason });
+      case "beforeReadFile":
+      case "beforeTabFileRead":
+      case "subagentStart":
+        return json({ permission: "deny", user_message: reason });
+      case "beforeSubmitPrompt":
+        return json({ continue: false, user_message: reason });
+      case "subagentStop":
+        if (raw?.status !== "completed" || typeof raw.loop_count !== "number") break;
+        if (raw.loop_count > 0) {
+          return failOpen(`${host} ${name} already ran a follow-up: ${reason}`);
+        }
+        if (raw.loop_count !== 0) break;
+        return json({ followup_message: reason });
+      case "stop":
+        if (event === "stop") return json({ followup_message: reason });
+    }
+    return unsupported(host, name, "block");
+  }
+
+  if (name === "PreToolUse" && host !== "gemini-cli") {
+    return specific(name, { permissionDecision: "deny", permissionDecisionReason: reason });
+  }
+  if (name === "PermissionRequest" && (host === "claude-code" || host === "codex")) {
+    return specific(name, { decision: { behavior: "deny", message: reason } });
+  }
+  if (withoutDecision[host].includes(name)) {
+    return unsupported(host, name, "block");
+  }
+  return json({ decision: host === "gemini-cli" ? "deny" : "block", reason });
+}
+
+function specific(name: string, fields: Record<string, unknown>): HookReply {
+  return json({ hookSpecificOutput: { hookEventName: name, ...fields } });
+}
+
+function unsupported(host: HookHost, name: string, answer: string): HookReply {
+  return failOpen(`${host} ${name} does not support ${answer}.`);
 }
 
 function json(output: unknown): HookReply {

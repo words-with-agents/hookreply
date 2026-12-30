@@ -14,7 +14,7 @@ export interface HookEvent extends HookPayload {
 export interface HookReplyOptions {
   /** Text for the agent to read, without blocking it. */
   context?: string;
-  /** Keeps the agent working, with `reason` as its next instruction. Only `stop` events honour it on every host. */
+  /** Refuses or reports an action, or asks the agent to keep working on a stop event. */
   block?: { reason: string };
 }
 

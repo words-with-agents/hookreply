@@ -393,9 +393,24 @@ describe("runHook fails open", () => {
     expect(reply).toEqual({ stdout: '{"systemMessage":"2 warnings"}\n', exitCode: 0 });
   });
 
+  test.each([{ context: "check" }, { block: { reason: "check" } }])(
+    "an active Claude SubagentStop turns %o into a notice",
+    async (answer) => {
+      const input = stopInput({ hook_event_name: "SubagentStop", stop_hook_active: true });
+      expect(await runHook(input, () => answer, { host: "claude-code" })).toEqual({
+        stdout: '{"systemMessage":"check"}\n',
+        exitCode: 0,
+      });
+    },
+  );
+
   test("Cursor's second block on the same stop sends no follow-up", async () => {
     const stop = JSON.stringify({ hook_event_name: "stop", conversation_id: "conv-1", status: "completed", loop_count: 1 });
-    expect(await runHook(stop, () => ({ block: { reason: "again" } }))).toEqual({ stdout: "", exitCode: 0 });
+    expect(await runHook(stop, () => ({ context: "ignored", block: { reason: "again" } }))).toEqual({
+      stdout: "",
+      exitCode: 0,
+      stderr: "hookreply: cursor stop already ran a follow-up: again\n",
+    });
   });
 
   test("a handler that answers nothing stays silent", async () => {
@@ -411,7 +426,7 @@ describe("runHook fails open", () => {
   });
 
   test("the host option reaches the reply format", async () => {
-    const stop = JSON.stringify({ hook_event_name: "Stop" });
+    const stop = JSON.stringify({ hook_event_name: "AfterAgent" });
     const reply = await runHook(stop, () => ({ block: { reason: "fix it" } }), { host: "gemini-cli" });
     expect(reply).toEqual({ stdout: '{"decision":"deny","reason":"fix it"}\n', exitCode: 0 });
   });

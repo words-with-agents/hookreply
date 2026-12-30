@@ -22,8 +22,9 @@ npm install hookreply
 ```js
 import { runHook } from "hookreply";
 
-const reply = await runHook(process.stdin, ({ event, files }) => {
-  if (event === "post-edit" && files.some((file) => file.endsWith(".ts") || file.endsWith(".tsx"))) {
+const reply = await runHook(process.stdin, ({ host, name, event, files }) => {
+  const canAddContext = host !== "cursor" || name === "postToolUse";
+  if (canAddContext && event === "post-edit" && files.some((file) => file.endsWith(".ts") || file.endsWith(".tsx"))) {
     return { context: "Run pnpm typecheck before you finish." };
   }
 });
@@ -32,6 +33,8 @@ process.stdout.write(reply.stdout);
 if (reply.stderr) process.stderr.write(reply.stderr);
 process.exitCode = reply.exitCode;
 ```
+
+With whohosts 0.1.3, Cursor reports edits through `afterFileEdit`, which cannot receive context. For Cursor context, register `postToolUse` and handle it by name. This version does not populate `files` for that event.
 
 3. Simulate a Claude edit.
 
@@ -70,13 +73,22 @@ Pass `{ timeout, commandWindows }` third (`timeout` in seconds, default `60`, Ge
 
 `event` is `session-start`, `post-edit`, `stop` or `other`. Resolve relative `files` against `cwd` when supplied. Skip detection with `{ host }` as `runHook`'s third argument. `claude` and `gemini` work as aliases wherever a host is passed, and a host with no hooks throws.
 
-Return `{ context }` where supported, or `{ block: { reason } }` on `stop` to continue. On `stop` with `stopHookActive`, `runHook` drops `block` (no loop) and uses `context` or `reason`.
+Return nothing to keep the host's normal behavior. Return `{ block: { reason } }` to refuse a pending action, report a completed action or ask the agent to keep working. If you also return `context`, the block takes precedence. The host decides how the reason is used.
 
-| Host | Context | Stop block (`reason`) |
+| Event | Block | Context |
 | --- | --- | --- |
-| `claude-code`, `codex`, `grok` | `hookSpecificOutput.additionalContext`, or non-continuing `systemMessage` on stop | `decision: "block"` |
-| `gemini-cli` | Same | `decision: "deny"` |
-| `cursor` | `additional_context` on `session-start` only (empty on `post-edit`, `stop`) | `followup_message` |
+| Claude Code, Codex and Grok `PreToolUse` | `permissionDecision` | `additionalContext` |
+| Claude Code and Codex `PermissionRequest` | `decision.behavior` | Unsupported |
+| Claude Code `PreCompact` | `decision` | Compaction instructions on stdout |
+| Codex `PreCompact` and `PostCompact` | Unsupported | Unsupported |
+| Gemini CLI `AfterTool` | `decision` replaces the model's tool result with the reason | `additionalContext` |
+| Cursor `beforeSubmitPrompt` | `continue` | `additional_context` |
+| Cursor `preToolUse` | `permission` | `additional_context` |
+| Cursor `postToolUse` | Unsupported | `additional_context` |
+| Cursor completed `stop` | `followup_message` | Unsupported |
+| Cursor `afterFileEdit`, `afterTabFileEdit` | Unsupported | Unsupported |
+
+On a normalized `stop` event, `context` is a notice that lets the turn end. If a block already kept the agent working, `runHook` uses that notice or, on Cursor, puts the reason on stderr. On an active Claude Code `SubagentStop`, `runHook` converts both context and block replies to notices to avoid restarting the subagent. Unsupported replies return a diagnostic. When calling `renderHookReply` directly, write `reply.stderr` to see it.
 
 ## Errors and lower-level functions
 

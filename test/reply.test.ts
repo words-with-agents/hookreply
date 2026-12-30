@@ -161,6 +161,9 @@ describe("renderHookReply", () => {
     expect(render({ status: "completed", loop_count: 1 })).toEqual(
       failOpen("cursor subagentStop already ran a follow-up: again"),
     );
+    expect(render({ status: "completed", loop_count: -1 })).toEqual(
+      failOpen("cursor subagentStop does not support block."),
+    );
     expect(render({ status: "completed" })).toEqual(
       failOpen("cursor subagentStop does not support block."),
     );

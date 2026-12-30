@@ -80,6 +80,7 @@ function renderBlock(host: HookHost, { event, name, raw }: ReplyEvent, reason: s
         if (raw.loop_count > 0) {
           return failOpen(`${host} ${name} already ran a follow-up: ${reason}`);
         }
+        if (raw.loop_count !== 0) break;
         return json({ followup_message: reason });
       case "stop":
         if (event === "stop") return json({ followup_message: reason });

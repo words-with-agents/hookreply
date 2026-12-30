@@ -16,8 +16,11 @@ export async function runHook(
     const event = await readHookEvent(stdin, options);
     const answer = (await handle(event)) ?? {};
     if (answer.block && event.stopHookActive && event.event === "stop") {
-      const { block, ...rest } = answer;
-      return renderHookReply(event.host, event, { ...rest, context: rest.context ?? block.reason });
+      const message = answer.context ?? answer.block.reason;
+      if (event.host === "cursor") {
+        return failOpen(`${event.host} ${event.name} already ran a follow-up: ${message}`);
+      }
+      return renderHookReply(event.host, event, { context: message });
     }
     return renderHookReply(event.host, event, answer);
   } catch (error) {

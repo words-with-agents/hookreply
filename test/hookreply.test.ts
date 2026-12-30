@@ -395,7 +395,11 @@ describe("runHook fails open", () => {
 
   test("Cursor's second block on the same stop sends no follow-up", async () => {
     const stop = JSON.stringify({ hook_event_name: "stop", conversation_id: "conv-1", status: "completed", loop_count: 1 });
-    expect(await runHook(stop, () => ({ block: { reason: "again" } }))).toEqual({ stdout: "", exitCode: 0 });
+    expect(await runHook(stop, () => ({ block: { reason: "again" } }))).toEqual({
+      stdout: "",
+      exitCode: 0,
+      stderr: "hookreply: cursor stop already ran a follow-up: again\n",
+    });
   });
 
   test("a handler that answers nothing stays silent", async () => {
@@ -411,7 +415,7 @@ describe("runHook fails open", () => {
   });
 
   test("the host option reaches the reply format", async () => {
-    const stop = JSON.stringify({ hook_event_name: "Stop" });
+    const stop = JSON.stringify({ hook_event_name: "AfterAgent" });
     const reply = await runHook(stop, () => ({ block: { reason: "fix it" } }), { host: "gemini-cli" });
     expect(reply).toEqual({ stdout: '{"decision":"deny","reason":"fix it"}\n', exitCode: 0 });
   });

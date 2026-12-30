@@ -18,6 +18,14 @@ describe("renderHookReply", () => {
     expect(() => renderHookReply("opencode", stop, block)).toThrow('No hook format for host "opencode".');
   });
 
+  test("Cursor returns the reason when refusing a tool call", () => {
+    const event = { event: "other", name: "preToolUse" } as const;
+    expect(renderHookReply("cursor", event, { block: { reason: "Use the fixture." } })).toEqual({
+      stdout: '{"permission":"deny","user_message":"Use the fixture.","agent_message":"Use the fixture."}\n',
+      exitCode: 0,
+    });
+  });
+
   test.each(["claude-code", "codex"] as const)("%s sends context through hookSpecificOutput", (host) => {
     expect(renderHookReply(host, edit, { context: "1 problem" })).toEqual({
       stdout: '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"1 problem"}}\n',
@@ -47,7 +55,6 @@ describe("renderHookReply", () => {
     ["gemini-cli", afterTool, { context: "c" }, '{"hookSpecificOutput":{"hookEventName":"AfterTool","additionalContext":"c"}}\n'],
     ["cursor", cursorStop, { block: { reason: "again" } }, '{"followup_message":"again"}\n'],
     ["cursor", cursorStart, { context: "c" }, '{"additional_context":"c"}\n'],
-    ["cursor", cursorEdit, { context: "c" }, ""],
   ] as const)("%s renders %o", (host, event, answer, stdout) => {
     expect(renderHookReply(host, event, answer)).toEqual({ stdout, exitCode: 0 });
   });
@@ -74,8 +81,87 @@ describe("renderHookReply", () => {
     expect(renderHookReply("grok", edit, { context: "c" })).toEqual(renderHookReply("claude-code", edit, { context: "c" }));
   });
 
-  test.each([cursorEdit, cursorStart])("Cursor drops a block on $name", (event) => {
-    expect(renderHookReply("cursor", event, { block: { reason: "r" } }).stdout).toBe("");
+  test.each([
+    ["claude-code", "PostToolUse"],
+    ["claude-code", "SubagentStop"],
+    ["claude-code", "PreCompact"],
+    ["codex", "PostToolUse"],
+    ["codex", "SubagentStop"],
+    ["grok", "PostToolUse"],
+    ["grok", "SubagentStop"],
+    ["claude-code", "FutureHook"],
+  ] as const)("%s keeps its top-level block for %s", (host, name) => {
+    expect(renderHookReply(host, { event: "other", name }, { block: { reason: "check" } })).toEqual({
+      stdout: '{"decision":"block","reason":"check"}\n',
+      exitCode: 0,
+    });
+  });
+
+  test("Gemini can replace a tool result with a block reason", () => {
+    expect(renderHookReply("gemini-cli", afterTool, { block: { reason: "check" } })).toEqual({
+      stdout: '{"decision":"deny","reason":"check"}\n',
+      exitCode: 0,
+    });
+  });
+
+  test("Claude receives JSON-shaped compaction instructions as plain text", () => {
+    const event = { event: "other", name: "PreCompact" } as const;
+    const context = '{"summary":"Keep the fixture paths"}';
+    expect(renderHookReply("claude-code", event, { context })).toEqual({
+      stdout: `Compaction instructions:\n${context}\n`,
+      exitCode: 0,
+    });
+  });
+
+  test("Claude receives ordinary compaction instructions verbatim", () => {
+    expect(renderHookReply("claude-code", { event: "other", name: "PreCompact" }, { context: "Keep the paths" })).toEqual({
+      stdout: "Keep the paths\n",
+      exitCode: 0,
+    });
+  });
+
+  test.each(["subagentStart", "subagentStop"])("Cursor does not accept context on %s", (name) => {
+    expect(renderHookReply("cursor", { event: "other", name }, { context: "c" })).toEqual(
+      failOpen(`cursor ${name} does not support context.`),
+    );
+  });
+
+  test("Cursor reports unsupported context and delivers context for a submitted prompt", () => {
+    expect(renderHookReply("cursor", cursorEdit, { context: "c" })).toEqual(
+      failOpen("cursor afterFileEdit does not support context."),
+    );
+    expect(renderHookReply("cursor", { event: "other", name: "beforeSubmitPrompt" }, { context: "c" })).toEqual({
+      stdout: '{"additional_context":"c"}\n',
+      exitCode: 0,
+    });
+  });
+
+  test("Cursor explains why an aborted subagent cannot follow up", () => {
+    const event = { event: "other", name: "subagentStop", raw: { status: "aborted" } } as const;
+    expect(renderHookReply("cursor", event, { block: { reason: "r" } })).toEqual(
+      failOpen("cursor subagentStop does not support block."),
+    );
+  });
+
+  test("Cursor follows up on a completed subagent only on its first reported stop", () => {
+    const render = (raw: Record<string, unknown>) =>
+      renderHookReply("cursor", { event: "other", name: "subagentStop", raw }, { block: { reason: "again" } });
+    expect(render({ status: "completed", loop_count: 0 })).toEqual({
+      stdout: '{"followup_message":"again"}\n',
+      exitCode: 0,
+    });
+    expect(render({ status: "completed", loop_count: 1 })).toEqual(
+      failOpen("cursor subagentStop already ran a follow-up: again"),
+    );
+    expect(render({ status: "completed" })).toEqual(
+      failOpen("cursor subagentStop does not support block."),
+    );
+  });
+
+  test.each([cursorEdit, cursorStart])("Cursor explains unsupported blocks on $name", (event) => {
+    expect(renderHookReply("cursor", event, { block: { reason: "r" } })).toEqual(
+      failOpen(`cursor ${event.name} does not support block.`),
+    );
   });
 
   test.each(hosts)("%s exits with 0 for every event and answer", (host) => {

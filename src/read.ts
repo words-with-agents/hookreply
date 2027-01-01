@@ -1,3 +1,4 @@
+import { text } from "node:stream/consumers";
 import { readHookPayload } from "whohosts/hooks";
 import type { HookEvent, HookHost } from "./types.ts";
 
@@ -11,8 +12,8 @@ export async function readHookEvent(
   stdin: string | AsyncIterable<string | Uint8Array>,
   options: ReadHookEventOptions = {},
 ): Promise<HookEvent> {
-  const text = typeof stdin === "string" ? stdin : await collect(stdin);
-  return parseHookEvent(text, options);
+  const input = typeof stdin === "string" ? stdin : await text(stdin);
+  return parseHookEvent(input, options);
 }
 
 /** Parses a complete hook event synchronously when the caller already has the JSON text. */
@@ -28,13 +29,4 @@ export function parseHookEvent(text: string, options: ReadHookEventOptions = {})
   }
   const record = payload as Record<string, unknown>;
   return { ...readHookPayload(record, options.host), raw: record };
-}
-
-async function collect(stream: AsyncIterable<string | Uint8Array>): Promise<string> {
-  const decoder = new TextDecoder();
-  let text = "";
-  for await (const chunk of stream) {
-    text += typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
-  }
-  return text + decoder.decode();
 }
